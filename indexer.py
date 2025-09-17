@@ -111,7 +111,7 @@ def index_webpage(data):
     conn.close()
     
 cycles = 13
-for i in range(cycles):
+for i in range(1, cycles + 1):
 
     print("--------")
     print(f"cycle: {i}/{cycles}")
