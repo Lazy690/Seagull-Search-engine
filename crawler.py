@@ -115,7 +115,7 @@ def crawl_cycle(cycle, mode):
         return
 
 
-    html = responce.text
+    html = crawl_reponce.text
     soup = BeautifulSoup(html, "html.parser")
      
     gathered_links = []
@@ -129,7 +129,7 @@ def crawl_cycle(cycle, mode):
                 
             if not re.search("^https://", link):
                  
-                base_seed = urlparse(seed)
+                base_seed = urlparse(new_url)
                 link = f"{base_seed.scheme}://{base_seed.netloc}" + a_tag["href"]
                 
             print("-----")
@@ -139,6 +139,8 @@ def crawl_cycle(cycle, mode):
                 
         except KeyError:
             print("link failed")
+        except IndexError:
+            print("Index error")
     
     for link in gathered_links:
         current_time = datetime.datetime.now()
@@ -161,7 +163,7 @@ def crawl_cycle(cycle, mode):
     print("Sucess!")
 
 def cycle_loop(mode):
-    cycles = 10
+    cycles = 2500
 
     for cycle in range(1, cycles+1):
         print("----------")
@@ -194,24 +196,19 @@ crawl_mode = {
 
 ##user inputs##
 print("01. Collect from a seed.")
-print("02. Resume Crawling.")
+print("02. Crawl.")
 
 answer = input(">>")
 
 if answer == "1":
     seed = input("What is the seed URL?")
-    mode = input("What mode should it use?")
     responce = requests.get(seed, headers=headers)
     get_seed_links(seed)
-    cycle_loop(mode)
+    input("end")
 elif answer == "2":
     mode = input("What mode should it use?")
-    cycle_loop(mode)
+    cycle_loop(crawl_mode[mode])
+    input("end")
 else:
     print("error")
-
-
-
-    
-   
-
+    input("end")
