@@ -1,18 +1,19 @@
 import re
 import time
+import json
 import sqlite3 as sq
 from bs4 import BeautifulSoup
 
 ##Load in stopwords##
-with open("stop_words.txt", "r") as f:
-    file = f.read()
-    stop_words = file.split()
+with open("filter_words.json", "r") as f:
+    data = json.load(f)
+    stop_words = data["stop_words"]
 
 def pick_webpage_to_index():
     conn = sq.connect("crawler.db")
     c = conn.cursor()
 
-    c.execute("SELECT url, html FROM raw_doc WHERE NOT html = ?", ("indexed(deleted)",))
+    c.execute("SELECT url, html FROM raw_doc WHERE status = ?", ("unindexed",))
     data = c.fetchone()
     conn.close()
     return data
@@ -43,16 +44,58 @@ def index_webpage(data):
     """)
 
     soup = BeautifulSoup(current_html, "html.parser")
+
+    ##see if page is english##
+
+    html_tag = soup.find("html")
+    try:
+        if html_tag.has_attr("lang"):
+            if not "en" in html_tag["lang"]:
+                print(f"url: {current_url}")
+                print("Discarted: not english")
+                conn.close()
+                conn = sq.connect("crawler.db")
+                c = conn.cursor()
+                c.execute("DELETE FROM raw_doc WHERE url = ?", (current_url,))
+                conn.commit()
+                data = c.fetchone()
+                
+                return
+    except AttributeError:
+        print("error")
+        conn.close()
+        conn = sq.connect("crawler.db")
+        c = conn.cursor()
+        c.execute("DELETE FROM raw_doc WHERE url = ?", (current_url,))
+        conn.commit()
+        data = c.fetchone()
+        return    
+
     try:
         title = soup.find("title")
         body = soup.find("body")
         p = body.find_all("p")
+        a = body.find_all("a")
         text = ""
         for pp in p:
             text += " " + pp.text
+        for aa in a:
+            text += " " + aa.text
         length = len(text)
+        if length < 300:
+            print("url too short, not worth it")
+            conn.close()
+            conn = sq.connect("crawler.db")
+            c = conn.cursor()
+            c.execute("DELETE FROM raw_doc WHERE url = ?", (current_url,))
+            conn.commit()
+            data = c.fetchone()
+            
+            return
+        
     except AttributeError:
         print("Error: invalid page!")
+        conn.close()
         conn = sq.connect("crawler.db")
         c = conn.cursor()
         c.execute("DELETE FROM raw_doc WHERE url = ?", (current_url,))
@@ -60,6 +103,7 @@ def index_webpage(data):
         data = c.fetchone()
         conn.close()
         return
+    
     try:
         c.execute("INSERT INTO doc_info (url, title, length) VALUES (?,?,?)",
                 (current_url, title.text, length))
@@ -106,11 +150,13 @@ def index_webpage(data):
     ##update status and delete html on crawler db##
     conn = sq.connect("crawler.db")
     c = conn.cursor()
-    c.execute("UPDATE raw_doc SET html = 'indexed(deleted)' WHERE url = ?", (current_url,))
+    c.execute("UPDATE raw_doc SET status = 'indexed' WHERE url = ?", (current_url,))
     conn.commit()
     conn.close()
     
-cycles = 13
+    print("saved sucessfully!")
+
+cycles = 20000
 for i in range(1, cycles + 1):
 
     print("--------")
@@ -120,15 +166,14 @@ for i in range(1, cycles + 1):
         if len(data) == 0:
             print("no site available yet.")
             print("waiting...")
-            
+            time.sleep(5)
             continue
         else:
             print(f"indexing site: {data[0]}")
             index_webpage(data)
-            print("saved sucessfully!")
             print("waiting...")
             
-            ##CHANGE FOR PRODUCTION!!!#
-            #time.sleep(3)
+            ##CHANGE FOR PRODUCTION!!!##
+            time.sleep(5)
     except TypeError:
         continue

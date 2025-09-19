@@ -3,14 +3,21 @@ import time
 import random
 import requests
 import sqlite3 as sq
-import re
+import functions as fun
+import json
 from bs4 import BeautifulSoup
-from urllib.parse import urlparse
 
+
+with open("filter_words.json", "r")as f:
+    data = json.load(f)
+
+    wikipedia_lang_codes_not_en = data["wikipedia_lang_codes_not_en"]
+    skip_patterns = data["skip_patterns"]
+
+##create/connect crawler.db and create tables##
 conn = sq.connect("crawler.db")
 c = conn.cursor()
-c.execute("PRAGMA foreign_keys = ON;")
-
+#url frontier
 c.execute("""
 CREATE TABLE IF NOT EXISTS url_frontier(
     url_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -20,12 +27,13 @@ CREATE TABLE IF NOT EXISTS url_frontier(
     last_crawled TEXT
 )
 """)
-
+#raw_doc
 c.execute("""
 CREATE TABLE IF NOT EXISTS raw_doc(
     doc_id INTEGER PRIMARY KEY AUTOINCREMENT,
     url TEXT,
     html TEXT,
+    status TEXT,
     fetch_time TEXT
     
 )
@@ -33,31 +41,14 @@ CREATE TABLE IF NOT EXISTS raw_doc(
 
 def get_seed_links(seed):
 
-    html = responce.text
+    html = response.text
     soup = BeautifulSoup(html, "html.parser")
-     
-
-    gathered_links = []
-   
-    for a_tag in soup.find_all("a"):
-        
-        try:
-            link = a_tag["href"]
-            if link[0]  == "#":
-               continue
-                
-            if not re.search("^https://", link):
-                 
-                base_seed = urlparse(seed)
-                link = f"{base_seed.scheme}://{base_seed.netloc}" + a_tag["href"]
-                
-            print("-----")
-                
-            print(link)
-            gathered_links.append(link)
-                
-        except KeyError:
-            print("link failed")
+    gathered_links = fun.extract_links(seed, 
+                                       soup,
+                                       wikipedia_lang_codes_not_en,
+                                       skip_patterns
+                                       )
+            
 
     for link in gathered_links:
         current_time = datetime.datetime.now()
@@ -65,15 +56,16 @@ def get_seed_links(seed):
             c.execute("INSERT INTO url_frontier (url, status, discovered_at, last_crawled) VALUES (?,?,?,?)",
                     (link, "pending", seed, current_time))
         except sq.IntegrityError:
+            print("error")
             continue
 
-    try:
-        current_time = datetime.datetime.now()
-        c.execute("INSERT INTO raw_doc (url, html, fetch_time) VALUES (?,?,?)",
-                (seed, html, current_time))
-    except sq.IntegrityError:
-        print("error")
-
+        try:
+            current_time = datetime.datetime.now()
+            c.execute("INSERT INTO raw_doc (url, html, status, fetch_time) VALUES (?,?,?,?)",
+                    (seed, html, "unindexed", current_time))
+        except sq.IntegrityError:
+            print("error")
+            continue
     conn.commit()
     
     
@@ -89,13 +81,16 @@ def crawl_cycle(cycle, mode):
         c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", ("crawling", id))
         conn.commit()
         return fetch_from_db 
+    
     inputs =  deside_next_url(mode)
-    id = inputs[0]
-    new_url = inputs[1]
+    id, new_url = inputs 
     print(f"crawling: {new_url}")
 
     try: 
-        crawl_reponce = requests.get(new_url, headers=headers)
+        crawl_response = requests.get(new_url, headers=headers)
+        if "text/html" not in crawl_response.headers.get("Content-Type", ""):
+            print("no html detected")
+            return
     except requests.exceptions.MissingSchema:
         c.execute("UPDATE url_frontier SET status = ? WHERE url_id = ?", ("error", id))
         conn.commit()
@@ -107,40 +102,22 @@ def crawl_cycle(cycle, mode):
         print(f"error: requests.exceptions.InvalidSchema")
         return
 
-    if not crawl_reponce.status_code == 200:
-        print(f"Error: {crawl_reponce.status_code}")
+    if not crawl_response.status_code == 200:
+        print(f"Error: {crawl_response.status_code}")
         c.execute("UPDATE url_frontier SET status = ? WHERE url_id = ?", 
-                  (f"error: {crawl_reponce.status_code}", id))
+                  (f"error: {crawl_response.status_code}", id))
         conn.commit()
         return
 
 
-    html = crawl_reponce.text
+    html = crawl_response.text
     soup = BeautifulSoup(html, "html.parser")
-     
-    gathered_links = []
+    gathered_links = fun.extract_links(new_url, 
+                                       soup,
+                                       wikipedia_lang_codes_not_en,
+                                       skip_patterns
+                                       )
 
-    for a_tag in soup.find_all("a"):
-        
-        try:
-            link = a_tag["href"]
-            if link[0]  == "#":
-               continue
-                
-            if not re.search("^https://", link):
-                 
-                base_seed = urlparse(new_url)
-                link = f"{base_seed.scheme}://{base_seed.netloc}" + a_tag["href"]
-                
-            print("-----")
-                
-            print(link)
-            gathered_links.append(link)
-                
-        except KeyError:
-            print("link failed")
-        except IndexError:
-            print("Index error")
     
     for link in gathered_links:
         current_time = datetime.datetime.now()
@@ -152,8 +129,8 @@ def crawl_cycle(cycle, mode):
     
     try:
         current_time = datetime.datetime.now()
-        c.execute("INSERT INTO raw_doc (url, html, fetch_time) VALUES (?,?,?)",
-                (new_url, html, current_time))
+        c.execute("INSERT INTO raw_doc (url, html, status, fetch_time) VALUES (?,?,?,?)",
+                (new_url, html, "unindexed", current_time))
     except sq.IntegrityError:
         print("error")
     
@@ -163,7 +140,7 @@ def crawl_cycle(cycle, mode):
     print("Sucess!")
 
 def cycle_loop(mode):
-    cycles = 2500
+    cycles = 200
 
     for cycle in range(1, cycles+1):
         print("----------")
@@ -198,11 +175,11 @@ crawl_mode = {
 print("01. Collect from a seed.")
 print("02. Crawl.")
 
-answer = input(">>")
+answer = input(">> ")
 
 if answer == "1":
-    seed = input("What is the seed URL?")
-    responce = requests.get(seed, headers=headers)
+    seed = input("What is the seed URL? >> ")
+    response = requests.get(seed, headers=headers)
     get_seed_links(seed)
     input("end")
 elif answer == "2":
@@ -212,3 +189,4 @@ elif answer == "2":
 else:
     print("error")
     input("end")
+
