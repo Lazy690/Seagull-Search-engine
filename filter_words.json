@@ -76,9 +76,9 @@
       "eight", "either", "even", "evens", "evenser", "evensest", "evened", "evenest", "ever", "everyone",
       "everything", "everybody", "everywhere", "every", "ere", "each", "et", "etc", "elsewhere", "else",
       "ex", "excepted", "excepts", "except", "excepting", "exes", "enough"
-    ],
+    ], 
     "skip_patterns": [
-      "Help:", "Talk:", "Special:", "Portal:", "File:", "Category:", "Template:", "Wikipedia:", "Book:",
+      "Help:", "Talk:", "Special:", "Portal:", "File:", "Template:", "Wikipedia:", "Book:",
       "Draft:", "Education Program:", "TimedText:", "Module:", "MediaWiki:", "Gadget:", "Gadget definition:",
       "User:", "User talk:", "Project:", "Project talk:", ":About", ":Contents", ":Statistics",
       ":Featured content", ":Current events", ":Events", ":Disambiguation", ":Index", ":Outline"
@@ -103,7 +103,8 @@
       "stq", "su", "sv", "sw", "szl", "ta", "tay", "tcq", "te", "tet", "tg", "th", "ti", "tk", "tl",
       "tn", "to", "tpi", "tr", "ts", "tt", "tum", "tw", "ty", "tyv", "udm", "ug", "uk", "ur", "uz",
       "ve", "vep", "vec", "vi", "vls", "vo", "vot", "wa", "war", "wo", "wuu", "xal", "xh", "xmf", "yi",
-      "yo", "za", "zea", "zh-classical", "zh-cn", "zh-min-nan", "zh-yue", "zu"
+      "yo", "za", "zea", "zh-classical", "zh-cn", "zh-min-nan", "zh-yue", "zu", "donate", "azb", "be-tarask",
+      "bcl", "fur", "gcr", "ku", "lij", "frr", "nov", "mhr", "shi", "shn", "diq", "zh", "iba", "rki"
     ]
   }
   

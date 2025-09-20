@@ -1,7 +1,9 @@
 from urllib.parse import urlparse
 from urllib.parse import urljoin
 import re
+
 def extract_links(url, soup, not_en, skip):
+                                       
     gathered_links = []
         
     for a_tag in soup.find_all("a"):
@@ -27,7 +29,7 @@ def extract_links(url, soup, not_en, skip):
                 
             if any(pattern in link for pattern in skip):
                 print(f"url: {link}")
-                print("Rejected")
+                print("Rejected for having 'WORD:' pattern")
                 continue 
 
             print("-----")     

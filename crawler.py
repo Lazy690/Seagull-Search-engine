@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS url_frontier(
     url TEXT UNIQUE,
     status TEXT,
     discovered_at TEXT,
+    layer INTEGER,
     last_crawled TEXT
 )
 """)
@@ -31,7 +32,7 @@ CREATE TABLE IF NOT EXISTS url_frontier(
 c.execute("""
 CREATE TABLE IF NOT EXISTS raw_doc(
     doc_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    url TEXT,
+    url TEXT UNIQUE,
     html TEXT,
     status TEXT,
     fetch_time TEXT
@@ -46,40 +47,49 @@ def get_seed_links(seed):
     gathered_links = fun.extract_links(seed, 
                                        soup,
                                        wikipedia_lang_codes_not_en,
-                                       skip_patterns
-                                       )
-            
+                                       skip_patterns,
+                                        )
 
-    for link in gathered_links:
+    for link in gathered_links[:21]:
         current_time = datetime.datetime.now()
         try:
-            c.execute("INSERT INTO url_frontier (url, status, discovered_at, last_crawled) VALUES (?,?,?,?)",
-                    (link, "pending", seed, current_time))
+            c.execute("INSERT INTO url_frontier (url, status, discovered_at, layer, last_crawled) VALUES (?,?,?,?,?)",
+                    (link, "pending", seed, 1, current_time))
         except sq.IntegrityError:
-            print("error")
             continue
+    
+    try:
+        current_time = datetime.datetime.now()
+        c.execute("INSERT INTO raw_doc (url, html, status, fetch_time) VALUES (?,?,?,?)",
+                (seed, html, "unindexed", current_time))
+    except sq.IntegrityError:
+        print(f"url: {seed}")
+        print("error: integrety error inserting into raw_doc")
+        
+    with open("current_layer.txt", "w") as f:
+        f.write("1")
 
-        try:
-            current_time = datetime.datetime.now()
-            c.execute("INSERT INTO raw_doc (url, html, status, fetch_time) VALUES (?,?,?,?)",
-                    (seed, html, "unindexed", current_time))
-        except sq.IntegrityError:
-            print("error")
-            continue
     conn.commit()
     
     
 def crawl_cycle(cycle, mode):
 
     print(f"cycle: {cycle}")
+
+    layer = determine_layer()
+    l = layer
+
     def deside_next_url(mode):
         #Deside what url to go next and update its status to 'crawling'
         c.execute(f"SELECT url_id, url FROM url_frontier {mode}")
         fetch_from_db = c.fetchone()
         id = fetch_from_db[0]
-
         c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", ("crawling", id))
         conn.commit()
+
+        
+        
+
         return fetch_from_db 
     
     inputs =  deside_next_url(mode)
@@ -92,38 +102,41 @@ def crawl_cycle(cycle, mode):
             print("no html detected")
             return
     except requests.exceptions.MissingSchema:
-        c.execute("UPDATE url_frontier SET status = ? WHERE url_id = ?", ("error", id))
+        c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", ("error", id))
         conn.commit()
         print(f"error: requests.exceptions.MissingSchema")
         return
     except requests.exceptions.InvalidSchema:
-        c.execute("UPDATE url_frontier SET status = ? WHERE url_id = ?", ("error", id))
+        c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", ("error", id))
         conn.commit()
         print(f"error: requests.exceptions.InvalidSchema")
         return
 
     if not crawl_response.status_code == 200:
-        print(f"Error: {crawl_response.status_code}")
-        c.execute("UPDATE url_frontier SET status = ? WHERE url_id = ?", 
-                  (f"error: {crawl_response.status_code}", id))
+        print(f"Error")
+        c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", 
+                  ("error", id))
         conn.commit()
         return
 
 
     html = crawl_response.text
     soup = BeautifulSoup(html, "html.parser")
+
     gathered_links = fun.extract_links(new_url, 
                                        soup,
                                        wikipedia_lang_codes_not_en,
                                        skip_patterns
-                                       )
-
+                                      )
     
-    for link in gathered_links:
+    for link in gathered_links[:21]:
+        
         current_time = datetime.datetime.now()
         try:
-            c.execute("INSERT INTO url_frontier (url, status, discovered_at, last_crawled) VALUES (?,?,?,?)",
-                    (link, "pending", new_url, current_time))
+            c.execute(f"INSERT INTO url_frontier (url, status, discovered_at, layer, last_crawled) VALUES (?,?,?,?,?)",
+                    (link, "pending", new_url, l + 1, current_time))
+            
+
         except sq.IntegrityError:
             continue
     
@@ -131,23 +144,59 @@ def crawl_cycle(cycle, mode):
         current_time = datetime.datetime.now()
         c.execute("INSERT INTO raw_doc (url, html, status, fetch_time) VALUES (?,?,?,?)",
                 (new_url, html, "unindexed", current_time))
+        
     except sq.IntegrityError:
         print("error")
     
-    c.execute("UPDATE url_frontier SET status = ? WHERE url_id = ?", ("done", id))
+    c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", ("done", id))
     conn.commit()
 
     print("Sucess!")
 
 def cycle_loop(mode):
-    cycles = 200
+    
+    with open("config.json", "r") as f:
+        c = json.load(f)
 
-    for cycle in range(1, cycles+1):
+    cycle = c["cycles"]
+
+    while cycle > 0:
         print("----------")
-        crawl_cycle(cycle, mode)   
-        time.sleep(random.randint(1, 3))
+        crawl_cycle(cycle, mode)
+        cycle -= 1
+        c["cycles"] = cycle
+        with open("config.json", "w") as f:
+            json.dump(c, f, indent=4)
+        time.sleep(random.randint(1,4))
+
     print("Done crawling.")
     conn.close()
+
+        
+    
+    
+
+def determine_layer():
+    with open("current_layer.txt", "r") as f:
+        layer = int(f.read())
+
+    c.execute(f"""SELECT CASE 
+                    WHEN COUNT(DISTINCT status) = 1 AND MIN(status) = 'done'
+                    THEN 1
+                    ELSE 0
+                END AS all_done
+              FROM url_frontier
+              WHERE status != 'error' AND status != 'crawling' AND layer = {layer}
+    """)
+    result = c.fetchone()[0]
+    if result == 1:
+        print("adding a layer")
+        layer += 1
+        time.sleep(5)
+        with open("current_layer.txt", "w") as f:
+           f.write(str(layer))
+        
+    return layer
 
 headers = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
