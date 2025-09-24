@@ -2,7 +2,7 @@ import sqlite3 as sq
 import re
 import math
 import json
-
+import requests
 
 ##Load in stopwords##
 def open_stop_words():
@@ -56,7 +56,7 @@ def interface():
         try:
             print("--SEA search engine---")
             print("\n")
-            query = input("search >>")
+            query = input("search >> ")
 
             text = str(query)
             break
@@ -64,16 +64,13 @@ def interface():
             print("input error")
             continue
 
-    results = search(text, c, stop_words)
+    results = requests.post("http://127.0.0.1:5000/search", json={"text": query, "limit": 10})
 
-    result_pack = []
-    for doc_id, score in results:
-        url = c.execute("SELECT url, title FROM doc_info WHERE doc_id = ?", (doc_id,)).fetchone()
-        result_pack.append((doc_id, url[1], url[0], round(score, 2)))
+    results_pack = results.json()
 
-    for doc_id, title, url, score in result_pack[:5]:
+    for i in results_pack:
         print("--------")
-        print(title)
-        print(doc_id, url, score)
+        print(i["title"])
+        print(i["doc_id"], i["url"], i["score"])
 interface()
 conn.close()
