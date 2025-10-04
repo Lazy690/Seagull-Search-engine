@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Fetch results from Flask API
   async function fetchResults(query) {
     try {
-      const response = await fetch("https://seagull-search-engine.onrender.com", {
+      const response = await fetch("https://seagull-search-engine.onrender.com/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: query, limit: 10 })
