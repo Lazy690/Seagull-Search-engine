@@ -4,7 +4,8 @@ from flask_cors import CORS
 import os
 
 app = Flask(__name__)
-CORS(app, resources={r"/search": {"origins": "http://127.0.0.1:5500"}})
+CORS(app, origins=["https://seagullsearch.netlify.app", "http://127.0.0.1:5500"])
+
 
 @app.route("/")
 def home():
