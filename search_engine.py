@@ -64,9 +64,10 @@ def interface():
             print("input error")
             continue
 
-    results = requests.post("http://127.0.0.1:5000/search", json={"text": query, "limit": 10})
+    results = search(text, c, stop_words)
 
-    results_pack = results.json()
+    results_pack = results
+    print(results_pack)
 
     for i in results_pack:
         print("--------")

@@ -1,0 +1,18 @@
+seeds = [
+    "Computer science",
+    "Programming language",
+    "Software engineering",
+    "Theoretical computer science",
+    "Artificial intelligence",
+    "Computer architecture",
+    "Database",
+    "Computer network",
+    "Operating system",
+    "Computer security",
+    "Machine learning",
+    "Data science",
+    "List of computer science topics",
+    "Outline of computer science"
+]
+
+    

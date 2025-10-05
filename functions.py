@@ -1,5 +1,7 @@
 from urllib.parse import urlparse
 from urllib.parse import urljoin
+from urllib.parse import unquote
+
 import re
 
 def extract_links(url, soup, not_en, skip):
@@ -14,10 +16,14 @@ def extract_links(url, soup, not_en, skip):
                 continue
                 
             link = urljoin(url, link)
+            link = unquote(link)
+
 
             parsed = urlparse(link)
             netloc = parsed.netloc
 
+            path = parsed.path
+            
             match = re.match(r'^([^.]+)\.', netloc, re.IGNORECASE)
                     
             if match:
@@ -26,7 +32,12 @@ def extract_links(url, soup, not_en, skip):
                 if lang_code in not_en:
                     print(f"page {link} not enlgish")
                     continue
-                
+            
+            if re.search(r'/w/index\.php', path):
+                print(f"url: {link}")
+                print("Rejected: internal Wikipedia index.php page")
+                continue
+
             if any(pattern in link for pattern in skip):
                 print(f"url: {link}")
                 print("Rejected for having 'WORD:' pattern")

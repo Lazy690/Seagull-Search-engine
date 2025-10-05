@@ -81,7 +81,16 @@
       "Help:", "Talk:", "Special:", "Portal:", "File:", "Template:", "Wikipedia:", "Book:",
       "Draft:", "Education Program:", "TimedText:", "Module:", "MediaWiki:", "Gadget:", "Gadget definition:",
       "User:", "User talk:", "Project:", "Project talk:", ":About", ":Contents", ":Statistics",
-      ":Featured content", ":Current events", ":Events", ":Disambiguation", ":Index", ":Outline"
+      ":Featured content", ":Current events", ":Events", ":Disambiguation", ":Index", ":Outline", "Ajuda:", "Discussão:", "Especial:", "Portal:", "Ficheiro:", "Imagem:",
+      "Predefinição:", "Wikipédia:", "Livro:", "Rascunho:", "Programa educativo:",
+      "Texto temporizado:", "Módulo:", "MediaWiki:", "Gadget:",
+      "Definição de gadget:", "Utilizador:", "Usuário:", "Projeto:",
+      "Categoria:",
+      "Predefinição Discussão:", "Portal Discussão:", "Ajuda Discussão:",
+      "Ficheiro Discussão:", "Wikipédia Discussão:", "Módulo Discussão:",
+      "MediaWiki Discussão:", "Livro Discussão:",
+      ":Sobre", ":Conteúdo", ":Estatísticas", ":Conteúdo destacado",
+      ":Eventos atuais", ":Eventos", ":Desambiguação", ":Índice", ":Esboço", ":Guia"
     ],
     "wikipedia_lang_codes_not_en": [
       "aa", "ab", "af", "ak", "als", "am", "an", "ang", "ar", "arc", "arz", "as", "ast", "av", "awa",
@@ -97,7 +106,7 @@
       "lun", "luo", "lus", "luy", "lv", "mad", "mai", "map-bms", "mdf", "mg", "mh", "mi", "min", "mk",
       "ml", "mn", "mni", "mo", "mr", "mrj", "ms", "mt", "mus", "mwl", "my", "myv", "na", "nah", "nap",
       "nds", "nds-nl", "ne", "new", "ng", "nl", "nn", "no", "nrm", "nso", "nv", "ny", "oc", "om", "or",
-      "os", "pa", "pag", "pam", "pap", "pcd", "pdc", "pfl", "pi", "pms", "pnb", "pl", "pnt", "ps", "pt",
+      "os", "pa", "pag", "pam", "pap", "pcd", "pdc", "pfl", "pi", "pms", "pnb", "pl", "pnt", "ps",
       "qu", "rm", "rn", "ro", "roa-rup", "roa-tara", "ru", "rue", "rw", "sa", "sah", "sc", "scn", "sco",
       "sd", "se", "sg", "sh", "si", "simple", "sk", "sl", "sm", "sn", "so", "sq", "sr", "srn", "ss", "st",
       "stq", "su", "sv", "sw", "szl", "ta", "tay", "tcq", "te", "tet", "tg", "th", "ti", "tk", "tl",

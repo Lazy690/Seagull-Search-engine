@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import datetime
 import time
 import random
@@ -41,6 +43,8 @@ CREATE TABLE IF NOT EXISTS raw_doc(
 """)
 
 def get_seed_links(seed):
+    
+    response = requests.get(seed, headers=headers)
 
     html = response.text
     soup = BeautifulSoup(html, "html.parser")
@@ -49,8 +53,8 @@ def get_seed_links(seed):
                                        wikipedia_lang_codes_not_en,
                                        skip_patterns,
                                         )
-
-    for link in gathered_links[:21]:
+    print(gathered_links)
+    for link in gathered_links:
         current_time = datetime.datetime.now()
         try:
             c.execute("INSERT INTO url_frontier (url, status, discovered_at, layer, last_crawled) VALUES (?,?,?,?,?)",
@@ -72,12 +76,10 @@ def get_seed_links(seed):
     conn.commit()
     
     
-def crawl_cycle(cycle, mode):
+def crawl_cycle(cycle, mode, l):
 
     print(f"cycle: {cycle}")
 
-    layer = determine_layer()
-    l = layer
 
     def deside_next_url(mode):
         #Deside what url to go next and update its status to 'crawling'
@@ -111,6 +113,16 @@ def crawl_cycle(cycle, mode):
         conn.commit()
         print(f"error: requests.exceptions.InvalidSchema")
         return
+    except requests.exceptions.SSLError:
+        c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", ("error", id))
+        conn.commit()
+        print(f"error: requests.exceptions.SSLError")
+        return
+    except:
+        c.execute(f"UPDATE url_frontier SET status = ? WHERE url_id = ?", ("error", id))
+        conn.commit()
+        print(f"error: unknown")
+        return
 
     if not crawl_response.status_code == 200:
         print(f"Error")
@@ -129,7 +141,7 @@ def crawl_cycle(cycle, mode):
                                        skip_patterns
                                       )
     
-    for link in gathered_links[:21]:
+    for link in gathered_links:
         
         current_time = datetime.datetime.now()
         try:
@@ -160,9 +172,17 @@ def cycle_loop(mode):
 
     cycle = c["cycles"]
 
-    while cycle > 0:
+    while True:
+        layer = determine_layer()
+        l = layer
+        if l == 3:
+            #reset the layer counter
+            print("Resetting layer counter...")
+            with open("current_layer.txt", "w") as f:
+                f.write("1")
+            continue
         print("----------")
-        crawl_cycle(cycle, mode)
+        crawl_cycle(cycle, mode, l)
         cycle -= 1
         c["cycles"] = cycle
         with open("config.json", "w") as f:
@@ -172,7 +192,11 @@ def cycle_loop(mode):
     print("Done crawling.")
     conn.close()
 
-        
+def load_seeds(seeds):
+    seeds_dict ={seed: "uncrawled" for seed in seeds}
+    with open("seeds.json", "w") as f:
+        json.dump(seeds_dict, f, indent=4)
+
     
     
 
@@ -220,6 +244,9 @@ crawl_mode = {
     "random": "WHERE status = 'pending' ORDER BY RANDOM() LIMIT 1"
 }
 
+
+seeds_queue = []
+
 ##user inputs##
 print("01. Collect from a seed.")
 print("02. Crawl.")
@@ -227,9 +254,17 @@ print("02. Crawl.")
 answer = input(">> ")
 
 if answer == "1":
-    seed = input("What is the seed URL? >> ")
-    response = requests.get(seed, headers=headers)
-    get_seed_links(seed)
+    while True:
+        print("Insert seed URLs: ")
+        print("write q if finished")
+        seed = input(">> ")
+        if seed.lower() == "q":
+            break
+        else:
+            seeds_queue.append(seed)
+    
+    for seed in seeds_queue:
+        get_seed_links(seed)
     input("end")
 elif answer == "2":
     mode = input("What mode should it use?")
