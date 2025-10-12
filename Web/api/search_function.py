@@ -50,6 +50,12 @@ def search(text, limit=10):
             for doc_id, freq in results:
                 tf = int(freq)
                 score = tf * idf
+
+                # 🔹 Added: Title weighting
+                title = c.execute("SELECT title FROM doc_info WHERE doc_id = ?", (doc_id,)).fetchone()[0].lower()
+                if word in title:
+                    score *= 2.5  # give extra weight if word appears in title
+
                 doc_scores[doc_id] = doc_scores.get(doc_id, 0) + score
 
         # sort by score, highest first
