@@ -20,12 +20,11 @@ def search(text, limit=10):
         c = conn.cursor()
 
         ##sanitize the text##
-
         # Step 1: remove bracketed numbers like [96] or (123)
-        text = re.sub(r'[\(\[\{]\d+[\)\]\}]', '', text)
         # Step 2: remove all punctuation except letters/numbers/whitespace
-        text = re.sub(r'[^\w\s]', '', text)
         # Step 3: split into tokens
+        text = re.sub(r'[\(\[\{]\d+[\)\]\}]', '', text)
+        text = re.sub(r'[^\w\s]', '', text)
         split_text = text.strip().split()
 
         filtered_text = [word.lower() for word in split_text 
@@ -51,14 +50,14 @@ def search(text, limit=10):
                 tf = int(freq)
                 score = tf * idf
 
-                # 🔹 Added: Title weighting
+                # Title weighting
                 title = c.execute("SELECT title FROM doc_info WHERE doc_id = ?", (doc_id,)).fetchone()[0].lower()
                 if word in title:
-                    score *= 2.5  # give extra weight if word appears in title
+                    score *= 3.5 
 
                 doc_scores[doc_id] = doc_scores.get(doc_id, 0) + score
 
-        # sort by score, highest first
+        
         ranked = sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)
 
         results = []

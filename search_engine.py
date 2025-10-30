@@ -2,7 +2,6 @@ import sqlite3 as sq
 import re
 import math
 import json
-import requests
 
 ##Load in stopwords##
 def open_stop_words():
@@ -18,10 +17,10 @@ def search(text, c, stop_words):
     ##sanitize the text##
 
     # Step 1: remove bracketed numbers like [96] or (123)
-    text = re.sub(r'[\(\[\{]\d+[\)\]\}]', '', text)
     # Step 2: remove all punctuation except letters/numbers/whitespace
-    text = re.sub(r'[^\w\s]', '', text)
     # Step 3: split into tokens
+    text = re.sub(r'[\(\[\{]\d+[\)\]\}]', '', text)
+    text = re.sub(r'[^\w\s]', '', text)
     split_text = text.strip().split()
 
     filtered_text = [word.lower() for word in split_text 

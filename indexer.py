@@ -11,7 +11,7 @@ with open("filter_words.json", "r") as f:
     data = json.load(f)
     stop_words = data["stop_words"]
 
-# --- Helper functions ---
+# functions
 
 def pick_webpage_to_index():
     with sq.connect("crawler.db") as conn:
